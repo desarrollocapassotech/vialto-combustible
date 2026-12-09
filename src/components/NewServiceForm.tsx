@@ -40,6 +40,8 @@ export function NewServiceForm({
   const [km, setKm] = useState(contexto.kmActual != null ? fmtMiles(String(contexto.kmActual)) : "");
   const [planes, setPlanes] = useState<string[]>([]);
   const [tareas, setTareas] = useState<string[]>([]);
+  // Con planes para tildar, el catálogo de tareas queda plegado: una sola pregunta a la vista.
+  const [verOtrasTareas, setVerOtrasTareas] = useState(false);
   const [taller, setTaller] = useState<TallerElegido>(null);
   const [comentario, setComentario] = useState("");
   const [fotos, setFotos] = useState<File[]>([]);
@@ -146,14 +148,25 @@ export function NewServiceForm({
               </div>
             )}
 
-            <TareasServiceField
-              catalogo={contexto.tareas}
-              value={tareas}
-              onChange={(next) => {
-                setTareas(next);
-                setError(null);
-              }}
-            />
+            {contexto.planes.length === 0 || verOtrasTareas ? (
+              <TareasServiceField
+                catalogo={contexto.tareas}
+                value={tareas}
+                titulo={contexto.planes.length > 0 ? "Otras tareas" : "¿Qué se hizo?"}
+                onChange={(next) => {
+                  setTareas(next);
+                  setError(null);
+                }}
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => setVerOtrasTareas(true)}
+                className="min-h-[44px] text-base font-medium text-[#E8470A] touch-manipulation"
+              >
+                + Otra tarea
+              </button>
+            )}
 
             <TallerServiceField talleres={contexto.talleres} value={taller} onChange={setTaller} />
 

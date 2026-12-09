@@ -315,12 +315,18 @@ const Index = () => {
   }, [userRole, userDni]);
 
   // Mantenimiento: si la empresa lo tiene y el chofer tiene vehículo asignado, puede registrar un service.
-  const cargarContextoMant = async () => {
+  // Si falla (backend despertando, corte de señal), reintenta dos veces antes de esconder
+  // el botón: si no, al chofer le desaparece "Registrar service" sin saber por qué.
+  const cargarContextoMant = async (intento = 1) => {
     const token = localStorage.getItem("vialtoToken");
     if (!token || !navigator.onLine) return;
     try {
       setContextoMant(await getContextoMantenimiento(async () => token));
     } catch {
+      if (intento < 3) {
+        window.setTimeout(() => void cargarContextoMant(intento + 1), intento * 3000);
+        return;
+      }
       setContextoMant(null); // sin el botón; no bloquea las cargas
     }
   };

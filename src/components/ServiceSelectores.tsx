@@ -29,10 +29,12 @@ export function TareasServiceField({
   catalogo,
   value,
   onChange,
+  titulo = "Tareas",
 }: {
   catalogo: ContextoMantenimiento["tareas"];
   value: string[];
   onChange: (next: string[]) => void;
+  titulo?: string;
 }) {
   const [abierto, setAbierto] = useState(false);
   const [busqueda, setBusqueda] = useState("");
@@ -49,7 +51,7 @@ export function TareasServiceField({
 
   return (
     <div>
-      <span className="block text-sm font-medium text-gray-700 mb-2">Tareas</span>
+      <span className="block text-sm font-medium text-gray-700 mb-2">{titulo}</span>
       <button type="button" onClick={() => setAbierto(true)} className={TRIGGER}>
         <span className={value.length ? "text-gray-900" : "text-gray-500"}>
           {value.length ? `${value.length} ${value.length === 1 ? "tarea elegida" : "tareas elegidas"}` : "Elegir tareas"}
