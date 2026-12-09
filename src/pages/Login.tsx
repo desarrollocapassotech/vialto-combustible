@@ -93,7 +93,7 @@ const Login = () => {
         localStorage.removeItem(LOGIN_SAVE_KEY);
       }
 
-      toast.success(`Bienvenido, ${chofer.nombre}`);
+      toast.success(`Hola, ${chofer.nombre}`);
       navigate("/inicio");
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {

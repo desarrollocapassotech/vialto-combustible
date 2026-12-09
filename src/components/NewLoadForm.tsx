@@ -675,7 +675,7 @@ const NewLoadForm = ({
       console.error("Error al enviar el formulario:", error);
       toast.error(
         error?.message ||
-          "Ocurrió un error al subir las fotos. Intente nuevamente.",
+          "No se pudieron subir las fotos. Probá de nuevo.",
       );
     } finally {
       setIsSubmitting(false);
@@ -799,7 +799,7 @@ const NewLoadForm = ({
             </div>
             {!formData.paymentMethod && (
               <p className="mt-1.5 text-xs text-red-500 font-medium">
-                Seleccione un método de pago.
+                Elegí cómo pagaste.
               </p>
             )}
           </div>
