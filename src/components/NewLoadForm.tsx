@@ -343,6 +343,8 @@ const NewLoadForm = ({
   draftKey,
 }: NewLoadFormProps) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Los avisos de "falta" aparecen recién al tocar Guardar, no apenas se abre el formulario.
+  const [intentoGuardar, setIntentoGuardar] = useState(false);
   const [prevKmInfo, setPrevKmInfo] = useState<{
     km: number;
     fecha: string;
@@ -501,6 +503,7 @@ const NewLoadForm = ({
         date: new Date(),
         paymentMethod: null,
       });
+      setIntentoGuardar(false);
       setFotoTacometroPreview(null);
       setFotoTicketPreview(null);
       setFotoTacometroFile(null);
@@ -586,6 +589,7 @@ const NewLoadForm = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setIntentoGuardar(true);
     if (hasDiscrepancy) return;
 
     // El input arranca disabled (isLicensePlateEnabled), y un campo disabled
@@ -598,12 +602,12 @@ const NewLoadForm = ({
     setLicensePlateError(null);
 
     if (!formData.paymentMethod) {
-      toast.error("El método de pago es obligatorio.");
+      toast.error("Elegí cómo pagaste.");
       return;
     }
 
     if (!defaultValues && (!fotoTacometroPreview || !fotoTicketPreview)) {
-      toast.error("Ambas fotos (tacómetro y ticket) son obligatorias.");
+      toast.error("Sacá las dos fotos: tacómetro y ticket.");
       return;
     }
 
@@ -675,7 +679,7 @@ const NewLoadForm = ({
       console.error("Error al enviar el formulario:", error);
       toast.error(
         error?.message ||
-          "Ocurrió un error al subir las fotos. Intente nuevamente.",
+          "No se pudieron subir las fotos. Probá de nuevo.",
       );
     } finally {
       setIsSubmitting(false);
@@ -797,9 +801,9 @@ const NewLoadForm = ({
                 Cta. Corriente
               </button>
             </div>
-            {!formData.paymentMethod && (
+            {intentoGuardar && !formData.paymentMethod && (
               <p className="mt-1.5 text-xs text-red-500 font-medium">
-                Seleccione un método de pago.
+                Elegí cómo pagaste.
               </p>
             )}
           </div>
@@ -1220,10 +1224,7 @@ const NewLoadForm = ({
               className="w-full min-h-[48px] text-base touch-manipulation bg-[#E8470A] hover:bg-[#FF6B2B] sm:w-auto sm:min-h-9"
               disabled={
                 isSubmitting ||
-                hasDiscrepancy ||
-                !formData.paymentMethod ||
-                (!defaultValues &&
-                  (!fotoTacometroPreview || !fotoTicketPreview))
+                hasDiscrepancy
               }
             >
               {isSubmitting ? "Cargando..." : "Guardar"}

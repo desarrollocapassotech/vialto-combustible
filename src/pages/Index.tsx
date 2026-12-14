@@ -8,7 +8,7 @@ import ExportData from "@/components/ExportData";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
-import { PlusCircle, Truck, Calendar, Building2, Wrench, Fuel } from "lucide-react";
+import { PlusCircle, Truck, Calendar, Building2, Wrench, Fuel, Filter } from "lucide-react";
 import { NewServiceForm } from "@/components/NewServiceForm";
 import ServiceHistory from "@/components/ServiceHistory";
 import { ContextoMantenimiento, getContextoMantenimiento } from "@/lib/mantenimiento";
@@ -155,6 +155,8 @@ const Index = () => {
   const [monthlyLoadCount, setMonthlyLoadCount] = useState<number | null>(null);
   const [empresas, setEmpresas] = useState<EmpresaItem[]>([]);
   const [selectedMonth, setSelectedMonth] = useState<string>(currentMonthValue);
+  // Filtro por mes y orden del historial del chofer: plegados (dic 2026, inicio más simple).
+  const [filtrosHistorialAbiertos, setFiltrosHistorialAbiertos] = useState(false);
   const [formKey, setFormKey] = useState(0); // <-- ESTADO AGREGADO
   const [pendingLoads, setPendingLoads] = useState<PendingLoad[]>([]);
   const [contextoMant, setContextoMant] = useState<ContextoMantenimiento | null>(null);
@@ -313,12 +315,18 @@ const Index = () => {
   }, [userRole, userDni]);
 
   // Mantenimiento: si la empresa lo tiene y el chofer tiene vehículo asignado, puede registrar un service.
-  const cargarContextoMant = async () => {
+  // Si falla (backend despertando, corte de señal), reintenta dos veces antes de esconder
+  // el botón: si no, al chofer le desaparece "Registrar service" sin saber por qué.
+  const cargarContextoMant = async (intento = 1) => {
     const token = localStorage.getItem("vialtoToken");
     if (!token || !navigator.onLine) return;
     try {
       setContextoMant(await getContextoMantenimiento(async () => token));
     } catch {
+      if (intento < 3) {
+        window.setTimeout(() => void cargarContextoMant(intento + 1), intento * 3000);
+        return;
+      }
       setContextoMant(null); // sin el botón; no bloquea las cargas
     }
   };
@@ -703,7 +711,7 @@ const Index = () => {
                 "No se pudo determinar el DNI del chofer para guardar la carga sin conexión.",
               );
               toast.error(
-                "No se pudo guardar la carga sin conexión: no se identificó al chofer. Intente nuevamente.",
+                "No se pudo guardar la carga sin conexión. Probá de nuevo.",
               );
               return;
             }
@@ -743,7 +751,7 @@ const Index = () => {
                 storageError,
               );
               toast.error(
-                "No se pudo guardar la carga en el dispositivo (sin espacio disponible o almacenamiento no accesible). Intente nuevamente.",
+                "No se pudo guardar la carga en el celular (puede que no tenga espacio). Probá de nuevo.",
               );
               return;
             }
@@ -876,17 +884,18 @@ const Index = () => {
           {userName && (
             <div className="text-center">
               <h1 className="text-2xl font-display font-normal text-[#1A1A1A] tracking-tight">
-                Bienvenido, {userName}
+                Hola, {userName}
               </h1>
+              {/* El chofer no necesita ver su rol (dic 2026, inicio más simple). */}
+              {userRole !== "CHOFER" && (
               <p className="text-sm text-gray-500">
-                {userRole === "CHOFER"
-                  ? "Chofer"
-                  : userRole === "ADMIN"
+                {userRole === "ADMIN"
                     ? "Administrador"
                     : userRole === "SUPER_ADMIN"
                       ? "Super Administrador"
                       : "Rol desconocido"}
               </p>
+              )}
             </div>
           )}
 
@@ -989,18 +998,19 @@ const Index = () => {
                   setEditLoad(null);
                   setIsFormOpen(true);
                 }}
-                className="w-full sm:w-auto bg-[#E8470A] hover:bg-[#FF6B2B]"
+                // Grande, para tocar fácil con el celular (dic 2026).
+                className="h-14 w-full text-lg sm:w-auto sm:px-8 bg-[#E8470A] hover:bg-[#FF6B2B]"
               >
-                <PlusCircle size={20} className="mr-2" />
-                Nueva Carga
+                <PlusCircle size={24} className="mr-2" />
+                Nueva carga
               </Button>
               {contextoMant?.habilitado && contextoMant.vehiculo && (
                 <Button
                   variant="outline"
                   onClick={() => setIsServiceOpen(true)}
-                  className="w-full sm:w-auto border-[#E8470A] text-[#E8470A] hover:bg-[#E8470A]/10 hover:text-[#E8470A]"
+                  className="h-14 w-full text-lg sm:w-auto sm:px-8 border-[#E8470A] text-[#E8470A] hover:bg-[#E8470A]/10 hover:text-[#E8470A]"
                 >
-                  <Wrench size={20} className="mr-2" />
+                  <Wrench size={24} className="mr-2" />
                   Registrar service
                 </Button>
               )}
@@ -1066,7 +1076,17 @@ const Index = () => {
                 <ServiceHistory getToken={getChoferToken} recarga={recargaServices} />
               ) : (
               <>
-              {userRole === "CHOFER" && (
+              {userRole === "CHOFER" && !filtrosHistorialAbiertos && (
+                <button
+                  type="button"
+                  onClick={() => setFiltrosHistorialAbiertos(true)}
+                  className="mb-4 inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-gray-200 px-4 text-sm font-medium text-gray-600 touch-manipulation hover:border-gray-300 active:bg-gray-50"
+                >
+                  <Filter size={16} />
+                  {selectedMonth === currentMonthValue() ? "Ver otros meses" : "Cambiar mes u orden"}
+                </button>
+              )}
+              {userRole === "CHOFER" && filtrosHistorialAbiertos && (
                 <div className="mb-4 flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between">
                   <div className="w-full sm:w-auto">
                     <p className="mb-2 text-sm text-gray-500">
